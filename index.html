@@ -1173,23 +1173,33 @@ function bindAudioControls() {
 }
 function eggBox(fixed) {
   if (!egg) return "";
-  return '<div class="anim-egg scroll-box ' +
-    (fixed ? "fixed inset-x-4 bottom-6 z-40 mx-auto max-w-md rounded-3xl p-5" : "mt-4 rounded-3xl p-5") +
-    ' text-white" role="status">' +
+  return '<div class="anim-egg scroll-box fixed inset-x-4 z-40 mx-auto max-w-md rounded-3xl p-5 text-white" ' +
+    'style="bottom:max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + var(--bottom-padding, 0px) + 1rem))" role="status">' +
     '<p class="font-serif-tc text-base font-bold leading-relaxed">🌸 ' + esc(egg) + "</p>" +
     '<button type="button" id="egg-close" class="mt-3 rounded-full border border-amber-200/60 px-3 py-1 text-xs font-black text-amber-200">收下彩蛋</button></div>';
 }
+function eggMeter() {
+  return '<span id="egg-meter" aria-live="polite" class="pointer-events-none rounded-full border border-amber-200/60 bg-black/55 px-3 py-1 text-xs font-black tracking-widest text-amber-100 backdrop-blur-sm" style="position:absolute;left:1rem;top:1rem;z-index:20;' +
+    (heroTaps > 0 ? "" : "display:none") + '">🌸 小像感應中 ' + heroTaps + "/2</span>";
+}
 function bindEgg() {
   var b = document.getElementById("egg-close");
-  if (b) b.addEventListener("click", function () { egg = null; render(); });
+  if (b) b.addEventListener("click", function (ev) { ev.stopPropagation(); egg = null; render(); });
 }
 function tapEgg() {
+  if (egg) return;
   heroTaps += 1;
-  if (heroTaps >= 5) {
+  if (heroTaps >= 2) {
     egg = EGG_LINES[Math.floor(Math.random() * EGG_LINES.length)] || EGG_LINES[0];
     heroTaps = 0;
     palaceAudio.sparkle();
     render();
+    return;
+  }
+  var meter = document.getElementById("egg-meter");
+  if (meter) {
+    meter.textContent = "🌸 小像感應中 " + heroTaps + "/2";
+    meter.style.display = "";
   }
 }
 function toggleMusic(v) {
@@ -1287,13 +1297,13 @@ function advanceFromReaction() {
 function renderHome() {
   var unlocked = new Set(store.unlocked);
   var runs = store.runs;
-  var chips = ["🏮 十二幕原劇主線", "🪭 每幕三選一", "🎵 古風配樂", "🏆 " + ENDINGS.length + " 種結局收藏"];
+  var chips = ["🏮 十二幕原劇主線", "🎵 古風配樂", "🏆 " + ENDINGS.length + " 種結局收藏"];
   var h = '<div class="palace-bg min-h-screen text-[var(--text)]"><main class="mx-auto w-full max-w-2xl px-4 pb-10">' +
-    '<div class="relative -mx-4 overflow-hidden">' +
+    '<div id="hero-stage" class="relative -mx-4 cursor-pointer overflow-hidden" title="連點倚梅園畫面兩下，有隱藏彩蛋">' +
     '<img id="hero-img" src="' + IMAGES.plum + '" alt="倚梅園紅梅雪夜，白斗篷妃嬪掛許願小像的精緻宮廷插畫" fetchpriority="high" class="anim-kb-a h-[52vh] min-h-80 w-full cursor-pointer object-cover">' +
     sceneFxOverlay("snow") +
-    '<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/25"></div>' +
-    '<div class="frame-gold"></div>' + petals(14) +
+    '<div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/25"></div>' +
+    '<div class="frame-gold"></div>' + petals(14) + eggMeter() +
     '<button type="button" id="hero-egg" aria-label="逆風如解意" style="z-index:10" class="vertical-title font-serif-tc absolute right-6 top-6 text-sm font-black text-amber-100/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">逆風如解意・容易莫摧殘</button>' +
     '<div class="absolute inset-x-0 bottom-0 p-5 text-white">' +
     '<div class="flex items-center gap-2">' + seal("改命") +
@@ -1307,8 +1317,8 @@ function renderHome() {
     '<button type="button" id="start-btn" class="btn-imperial font-serif-tc mt-6 w-full rounded-2xl px-6 py-4 text-lg font-black tracking-widest text-white">👑 入宮・開始改命</button>' +
     '<p class="mt-2.5 text-center text-xs text-[var(--dim)]">一局約 5 分鐘・已解鎖結局 ' + unlocked.size + "/" + ENDINGS.length +
     (runs.length > 0 ? "・已玩 " + runs.length + " 局" : "") + "</p>" +
-    audioControls() + eggBox(false) +
-    '<p class="mt-3 text-center text-[11px] text-[var(--dim)]">隱藏彩蛋：連點倚梅園小像，或連點「逆風如解意」試試 🌸</p>' +
+    audioControls() + eggBox(true) +
+    '<p class="mt-3 text-center text-[11px] text-[var(--dim)]">隱藏彩蛋：連點封面倚梅園畫面兩下試試 🌸</p>' +
     '<div class="mt-9 flex items-end justify-between">' +
     '<h2 class="font-serif-tc text-xl font-black">🏆 結局圖鑑<span class="ml-2 text-xs font-bold tracking-widest text-[var(--dim)]">收藏卡・' +
     unlocked.size + "/" + ENDINGS.length + "</span></h2>" + seal("收藏", "text-[11px]") + "</div>" +
@@ -1352,8 +1362,7 @@ function renderHome() {
   h += '<p class="mt-9 text-center text-xs leading-relaxed text-[var(--dim)]">粉絲向互動劇場，場景為原創精緻插畫，非劇照。主線事件與時序照原劇，你的選擇是平行分支。</p>' +
     "</main></div>";
   app.innerHTML = h;
-  document.getElementById("hero-img").addEventListener("click", tapEgg);
-  document.getElementById("hero-egg").addEventListener("click", tapEgg);
+  document.getElementById("hero-stage").addEventListener("click", tapEgg);
   document.getElementById("start-btn").addEventListener("click", startGame);
   bindAudioControls();
   bindEgg();
@@ -1435,13 +1444,14 @@ function renderPlay() {
       return '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] transition-all duration-500 ' +
         cls + '">🏮</span>';
     }).join("") + "</div>" +
-    '<div class="relative mt-3 overflow-hidden rounded-3xl shadow-2xl shadow-blue-950/30">' +
+    '<div id="scene-stage" class="relative mt-3 overflow-hidden rounded-3xl shadow-2xl shadow-blue-950/30' +
+    (node.id === "yimei" ? ' cursor-pointer" title="連點倚梅園畫面兩下，有隱藏彩蛋' : "") + '">' +
     '<img id="scene-img" src="' + IMAGES[node.image] + '" alt="' + esc(node.title) + '場景插畫" class="' +
     (sceneNumber % 2 ? "anim-kb-a" : "anim-kb-b") + ' h-[40vh] min-h-64 w-full object-cover"' +
     (node.tint ? ' style="filter:' + esc(node.tint) + '"' : "") + ">" +
     sceneFxOverlay(SCENE_FX[node.id] || "sparkle", node.id === "jinghong") +
-    '<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25"></div>' +
-    '<div class="frame-gold"></div>' +
+    '<div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25"></div>' +
+    '<div class="frame-gold"></div>' + (node.id === "yimei" ? eggMeter() : "") +
     '<p class="vertical-title font-serif-tc absolute right-5 top-5 max-h-[70%] overflow-hidden text-sm font-black text-amber-100/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.85)]">' +
     esc(node.title) + "</p>" +
     '<div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">' +
@@ -1511,7 +1521,7 @@ function renderPlay() {
   document.getElementById("music-mini").addEventListener("click", function () { toggleMusic(!musicOn); render(); });
   document.getElementById("exit-btn").addEventListener("click", function () { screen = "home"; render(); });
   if (node.id === "yimei") {
-    document.getElementById("scene-img").addEventListener("click", tapEgg);
+    document.getElementById("scene-stage").addEventListener("click", tapEgg);
   }
   bindEgg();
   var edictBtn = document.getElementById("edict-btn");
