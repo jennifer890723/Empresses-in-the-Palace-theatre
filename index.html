@@ -21,6 +21,23 @@
 <div id="app"></div>
 </div>
 <script>
+// 無旁白版：台詞只顯示、不朗讀，本頁沒有任何配音/TTS。
+// 下方只負責停掉舊版殘留在同一瀏覽器/webview 裡的朗讀佇列，
+// 避免更新後一進頁面還聽到舊旁白；配樂與音效不受影響。
+(function silenceLingeringNarration() {
+  function stop() {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (e) { /* 忽略不支援的瀏覽器 */ }
+  }
+  stop();
+  // 部分瀏覽器的朗讀佇列是非同步的，載入後短時間內再清幾次
+  [50, 300, 1000, 2500].forEach(function (ms) { setTimeout(stop, ms); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stop();
+  });
+  window.addEventListener("pagehide", stop);
+})();
 // 甄嬛傳互動劇場 — 照原劇主線修正版
 // 主線事件、時序與關鍵台詞依原劇：殿選（封莞常在）→碎玉軒裝病避寵
 // （避寵期間除夕倚梅園許願，尚未與皇上見面）→杏花微雨與皇上初次相見
