@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>甄嬛傳・改命劇場｜玩家統計</title>
+<style>
+  body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#101d3a;color:#f5ecd7;margin:0;padding:24px 16px 48px}
+  main{max-width:640px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:#b9c4de;font-size:13px;margin-bottom:20px;line-height:1.6}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+  .card{background:#1b2c55;border:1px solid #d9b45b66;border-radius:14px;padding:16px 8px;text-align:center}
+  .num{font-size:30px;font-weight:900;color:#f3d27a}
+  .label{font-size:13px;color:#dbe4f7;margin-top:4px}
+  h2{font-size:17px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;background:#1b2c55;border-radius:14px;overflow:hidden}
+  td{padding:11px 14px;border-bottom:1px solid #ffffff1f;font-size:15px}
+  tr:last-child td{border-bottom:none}
+  td.n{text-align:right;font-weight:800;color:#f3d27a}
+  button{background:#d9b45b;color:#101d3a;border:none;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:800;margin-top:20px}
+  .note{color:#93a3c4;font-size:12px;line-height:1.7;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏮 改命劇場玩家統計</h1>
+  <div class="sub">統計自 2026-12-24 裝上計數器之後的公開版（GitHub Pages）。<br>造訪以瀏覽工作階段計，同一人重整不重複算；開始／完成／結局以局數計。</div>
+  <div class="cards">
+    <div class="card"><div class="num" id="visits">…</div><div class="label">👀 造訪</div></div>
+    <div class="card"><div class="num" id="starts">…</div><div class="label">👑 開始玩</div></div>
+    <div class="card"><div class="num" id="completions">…</div><div class="label">🏆 玩到結局</div></div>
+  </div>
+  <h2>九種結局各被打出幾次</h2>
+  <table id="endings"></table>
+  <button onclick="load()">🔄 重新整理數字</button>
+  <div class="note">數字由免費匿名計數服務 Abacus 保存，不收集個人資料、不用 cookie。計數器是公開的，懂技術的人理論上能灌水，所以數字適合看趨勢與結局分布，不適合當精確稽核。裝上之前的玩家沒有被計到。</div>
+</main>
+<script>
+var NS = "jj-gaiming-juchang-2026";
+var ENDINGS = [
+  ["empress","母儀天下"],["xifei","熹妃傳奇"],["sisters","眉莊同心"],
+  ["guo_escape","凌雲峰之約"],["temple_peace","甘露寺清修"],["beloved","莞莞類卿"],
+  ["ruthless_queen","鐵血太后"],["lingrong_betrayal","陵容的告發"],["cold_palace","冷宮終老"]
+];
+function get(key){
+  return fetch("https://abacus.jasoncameron.dev/get/" + NS + "/" + key)
+    .then(function(r){ return r.ok ? r.json() : {value:0}; })
+    .then(function(d){ return (d && typeof d.value === "number") ? d.value : 0; })
+    .catch(function(){ return 0; });
+}
+function load(){
+  ["visits","starts","completions"].forEach(function(k){
+    get(k).then(function(v){ document.getElementById(k).textContent = v.toLocaleString(); });
+  });
+  var tb = document.getElementById("endings");
+  tb.innerHTML = ENDINGS.map(function(e){
+    return "<tr><td>" + e[1] + "</td><td class='n' id='e-" + e[0] + "'>…</td></tr>";
+  }).join("");
+  ENDINGS.forEach(function(e){
+    get("ending-" + e[0]).then(function(v){
+      document.getElementById("e-" + e[0]).textContent = v.toLocaleString();
+    });
+  });
+}
+load();
+</script>
+</body>
+</html>

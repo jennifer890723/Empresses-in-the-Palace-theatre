@@ -1569,6 +1569,7 @@ function checkFail(s) {
   return null;
 }
 function startGame() {
+  if (window.__jjCount) window.__jjCount("starts");
   nodeId = FIRST_NODE;
   lineIdx = 0;
   phase = "dialogue";
@@ -1598,6 +1599,7 @@ function finish(finalStats, finalFlags, earlyId, choicesMade) {
   window.scrollTo({ top: 0 });
   if (!savedRun) {
     savedRun = true;
+    if (window.__jjCount) { window.__jjCount("completions"); window.__jjCount("ending-" + end.id); }
     isNewEnding = store.unlocked.indexOf(end.id) < 0;
     if (isNewEnding) store.unlocked.push(end.id);
     store.runs.unshift({
@@ -2114,6 +2116,23 @@ function render() {
 }
 render();
 
+</script>
+<script>
+// 匿名流量統計（Abacus 免費計數器）：只在 GitHub Pages 公開版計數，
+// 不用 cookie、不收集個人資料；同一瀏覽工作階段只算一次造訪。
+(function () {
+  if (location.hostname !== "jennifer890723.github.io") { window.__jjCount = function () {}; return; }
+  var NS = "jj-gaiming-juchang-2026";
+  window.__jjCount = function (key) {
+    try { fetch("https://abacus.jasoncameron.dev/hit/" + NS + "/" + key, { keepalive: true }).catch(function () {}); } catch (e) {}
+  };
+  try {
+    if (!sessionStorage.getItem("jj-gaiming-visit-counted")) {
+      sessionStorage.setItem("jj-gaiming-visit-counted", "1");
+      window.__jjCount("visits");
+    }
+  } catch (e) { window.__jjCount("visits"); }
+})();
 </script>
 </body>
 </html>
